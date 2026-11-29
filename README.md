@@ -148,6 +148,14 @@ First match wins (`tool`/`ext` are regexes; `ext` = target file extension). Edit
 - 设置保存在浏览器 localStorage。
 - 2.2.0 的待办清单和花费估算只读会话里已有的 `todo/write` 和 `assistant/message` 事件，在浏览器里计算，不联网、不读取任何 API key，也不经过服务端转发。
 
+## 安全与卸载
+
+- 没有 `install` / `postinstall` 脚本，也没有任何依赖（零依赖）。
+- 默认不写任何文件。只有你自己设置了 `DSH_TASK_MASCOT_DEBUG_LOG` 时，才会把调试日志追加到这个路径。
+- 卸载不留残留文件。
+
+2026-11-27，社区用 [whyissodifficult/dsh-plugin-audit](https://github.com/whyissodifficult/dsh-plugin-audit) v0.1.2 扫描了已发布的 2.2.0：0 项高风险发现，零依赖，无安装脚本。被标出的网络调用只是同源请求，打到插件自己的 `/asset` 和 `/packs` 路由，没有外部域名。
+
 ## 开发
 
 ```bash
@@ -185,6 +193,7 @@ E2E 脚本在 `test/e2e/`（Playwright），截图输出到 `qa/`（已 gitignor
 - Swappable character packs (ships Whale Girl 大肥鱼 and Claude娘) and an editable tool→animation mapping. ~13 MB.
 - **2.2.0:** shows the agent's own `todo_write` checklist and checks items off live; at the end of a turn it lists what is left and which steps failed (inferred from failed tool calls, since todo_write has no failed status). Estimates each turn's cost from per-call token usage at DeepSeek list prices with peak/off-peak hours (always marked as approximate; tokens only for non-DeepSeek models). Computed in your browser, no network, no API key.
 - Runs fully locally; makes no external network calls.
+- **Safety and uninstall:** no install/postinstall scripts, zero dependencies. Writes no files by default (a log is written only if you set `DSH_TASK_MASCOT_DEBUG_LOG`). Uninstall leaves no leftover files. A 2026-11-27 community scan of published 2.2.0 with [whyissodifficult/dsh-plugin-audit](https://github.com/whyissodifficult/dsh-plugin-audit) v0.1.2: 0 high-risk findings, zero dependencies, no install scripts; the flagged network calls are only same-origin requests to the plugin's own `/asset` and `/packs` routes (no external domains).
 
 Install (verified on **DSH 0.2.2-rc.5**, Linux, `dsh web`, 2026-11-18; previously **0.2.2-rc.2**; **DSH Desktop (macOS)** install and startup load verified on 0.2.2-rc.1 with plugin 2.1.2, 2026-11-16; requires dsh ≥ 0.2.0-rc.2, Node ≥ 22.19):
 

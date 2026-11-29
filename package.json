@@ -15,6 +15,7 @@
   "files": [
     "lib",
     "assets/packs",
+    "test",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",

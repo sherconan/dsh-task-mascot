@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 发布的 npm 包纳入 `test/`（`test/unit.test.mjs` 与 `test/fixtures/`），解包后可直接 `npm test` 跑单元测试。
+- README 增加「安全与卸载」：无 install/postinstall 脚本、零依赖、默认不写文件（仅当设置 `DSH_TASK_MASCOT_DEBUG_LOG` 时写调试日志）、卸载不留文件；并记录 2026-11-27 社区审计（whyissodifficult/dsh-plugin-audit v0.1.2 扫描已发布 2.2.0：0 项高风险，被标出的网络调用仅为插件自身 `/asset` 与 `/packs` 的同源请求，无外部域名）。
+
 ## 2.2.0
 
 - 新增 Agent 待办清单：读 DSH 官方 `todo_write` 产生的 `todo/write` 事件，步骤卡里显示小清单（☐ / ▶ / ☑），开工时说「接到 N 件事：…」，每勾掉一项冒一句「勾掉一项 ✓ …（x/y）」，悬浮角色同步显示。
