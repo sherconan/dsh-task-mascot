@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 补上 DSH 0.2.3-alpha.3 的 Office 工具改名（沿用已有动画，不加新画）：`document_render` / `document_convert` 走写文档，与 `office_render` / `office_convert` 相同；`document_recalculate` 走跑数据，与 `office_recalculate` 相同。旧名保留，旧会话回放不会掉到「用工具」。卡片文案仍是「正在渲染文档 / 正在转换文档 / 正在重算表格」，文件名读官方参数 `input`（也仍认 `path`）。
+- 图鉴仍是 33 格，无新条目。写文档 / 跑数据没有独立图鉴格（大肥鱼分别回退到改代码 / 读文件），触发说明不用改。
 - 补上 DSH 0.2.3-alpha.2 里一批新工具名的映射（沿用已有动画，不加新画）：`cordis_inspect` 走读文件（仍兼容旧的 `cordis_inspect_*`），`enter_worktree` / `exit_worktree` 走 git（保留 `create_worktree`，方便回放 rc.5 会话），`session_send_message` 走派子代理（不再误判成「翻看历史会话」），`list_session` / `list_workspace` 走翻记录。
 - 已下线的 `working_directory` / `propose_action` 映射保留，以免旧会话回放掉到「用工具」。
 - 图鉴仍是 33 格，无新条目；只更新了读文件 / 翻记录 / git / 派子代理几格的触发说明，与新映射一致。
