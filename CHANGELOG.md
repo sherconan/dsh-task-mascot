@@ -7,7 +7,9 @@
 - 补上 DSH 0.2.3-alpha.2 里一批新工具名的映射（沿用已有动画，不加新画）：`cordis_inspect` 走读文件（仍兼容旧的 `cordis_inspect_*`），`enter_worktree` / `exit_worktree` 走 git（保留 `create_worktree`，方便回放 rc.5 会话），`session_send_message` 走派子代理（不再误判成「翻看历史会话」），`list_session` / `list_workspace` 走翻记录。
 - 已下线的 `working_directory` / `propose_action` 映射保留，以免旧会话回放掉到「用工具」。
 - 图鉴仍是 33 格，无新条目；只更新了读文件 / 翻记录 / git / 派子代理几格的触发说明，与新映射一致。
-
+- README 工具表补上「翻记录」一行：`list_session` / `list_workspace` / `session_search`（以及同状态的 `session_read` / `session_list`）走 `memory`。
+- 发布的 npm 包纳入 `test/`（`test/unit.test.mjs` 与 `test/fixtures/`），解包后可直接 `npm test` 跑单元测试。
+- README 增加「安全与卸载」：无 install/postinstall 脚本、零依赖、默认不写文件（仅当设置 `DSH_TASK_MASCOT_DEBUG_LOG` 时写调试日志）、卸载不留文件；并记录 2026-11-27 社区审计（whyissodifficult/dsh-plugin-audit v0.1.2 扫描已发布 2.2.0：0 项高风险，被标出的网络调用仅为插件自身 `/asset` 与 `/packs` 的同源请求，无外部域名）。
 
 ## 2.2.0
 
