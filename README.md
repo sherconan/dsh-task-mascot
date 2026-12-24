@@ -64,6 +64,7 @@ dsh plugin --profile web add github:sherconan/dsh-task-mascot   # 或 npm 包：
 ![清单全勾](docs/screenshot-plan-allclear.png)
 
 - **大肥鱼图鉴（2.1.0）**：33 格收集卡（2.2.0 新增「清单全勾」），Agent 第一次触发某种动作（写代码、搜索、跑测试、出错……）时点亮一格，右上角弹出一张不挡对话的「新解锁」小提示（短时间内连续解锁会合并成一张，点它打开图鉴）。设置页「打开图鉴」或右键悬浮角色查看；进度只存在本地 localStorage。
+- **动作试演（2.3.0）**：设置页「任务角色 Mascot」里可点「动作试演」，本地按 读文件 → 改代码 → 跑测试 → 等审批 → 清单全勾 走一遍。可随时停止；不调用模型、不联网，也不写入图鉴进度。
 
 ## 工具 → 动画映射 / Tool → state mapping
 
@@ -87,6 +88,7 @@ First match wins (`tool`/`ext` are regexes; `ext` = target file extension). Edit
 | `subagent`, `subagent_fork`, `subagent_oar`, `send_message`, `session_send_message`, `list_agents`, `interrupt_agent`, `spawn_teammate`, `wait_agent`, `team_task_*`, `ralph` | `subagents` 派子代理 | subagents |
 | `ask_user_question`, `propose_action` | `waiting` 等你确认 | waiting |
 | `list_mcp_resources`, `list_mcp_resource_templates`, `mcp__*` | `mcp` 调用 MCP | tools（回退）|
+| `cua`, `cua_run_code` | `tools` 用工具 | cmd（回退）；卡片文案「正在操作电脑」 |
 | `present` | `summary` 总结 | thinking（回退）|
 | 其它 (MCP 等) / anything else | `tools` | cmd（回退）|
 
@@ -193,6 +195,7 @@ E2E 脚本在 `test/e2e/`（Playwright），截图输出到 `qa/`（已 gitignor
 - Dodges approval buttons and the input box automatically.
 - Swappable character packs (ships Whale Girl 大肥鱼 and Claude娘) and an editable tool→animation mapping. ~13 MB.
 - **2.2.0:** shows the agent's own `todo_write` checklist and checks items off live; at the end of a turn it lists what is left and which steps failed (inferred from failed tool calls, since todo_write has no failed status). Estimates each turn's cost from per-call token usage at DeepSeek list prices with peak/off-peak hours (always marked as approximate; tokens only for non-DeepSeek models). Computed in your browser, no network, no API key.
+- **2.3.0:** maps Computer Use (`cua` / `cua_run_code`) to the existing tools animation with the step text 「正在操作电脑」; Settings has a local 「动作试演」 preview (read → edit → test → wait for approval → checklist clear) that can be stopped and does not unlock dex cards; overlay controls opt out of the macOS Desktop title-bar drag region.
 - Runs fully locally; makes no external network calls.
 - **Safety and uninstall:** no install/postinstall scripts, zero dependencies. Writes no files by default (a log is written only if you set `DSH_TASK_MASCOT_DEBUG_LOG`). Uninstall leaves no leftover files. A 2026-11-27 community scan of published 2.2.0 with [whyissodifficult/dsh-plugin-audit](https://github.com/whyissodifficult/dsh-plugin-audit) v0.1.2: 0 high-risk findings, zero dependencies, no install scripts; the flagged network calls are only same-origin requests to the plugin's own `/asset` and `/packs` routes (no external domains).
 

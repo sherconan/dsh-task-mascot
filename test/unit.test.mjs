@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { normalizeSessionEvent, listPacks, safeResolve } from '../lib/index.js';
+import { normalizeSessionEvent, listPacks, safeResolve, parseRequestUrl } from '../lib/index.js';
 
 function loadClient() {
   let mod; const sandbox = { window: { __ModuleLoader__: { load: ({ factory }) => { mod = factory((n) => (n === 'react' ? { createElement() {} } : {})); } } } };
@@ -15,7 +15,7 @@ test('client exports plugin entry', () => { assert.equal(typeof C.apply, 'functi
 
 test('default tool mapping', () => {
   const r = I.compileRules(I.DEFAULT_RULES);
-  const cases = { bash: 'cmd', pwsh: 'cmd', terminal_send: 'cmd', read: 'reading', grep: 'search', glob: 'search', web_search: 'web', web_fetch: 'web', read_image: 'media', mcp__github__x: 'mcp', session_search: 'memory', create_worktree: 'git', write: 'coding', edit: 'editing', str_replace_editor: 'editing', apply_patch: 'editing', todo_write: 'planning', update_goal: 'planning', subagent: 'subagents', spawn_teammate: 'subagents', subagent_fork: 'subagents', wait_agent: 'subagents', ask_user_question: 'waiting', propose_action: 'waiting', run_code: 'data', present: 'summary', some_mcp_tool: 'tools' };
+  const cases = { bash: 'cmd', pwsh: 'cmd', terminal_send: 'cmd', read: 'reading', grep: 'search', glob: 'search', web_search: 'web', web_fetch: 'web', read_image: 'media', mcp__github__x: 'mcp', session_search: 'memory', create_worktree: 'git', write: 'coding', edit: 'editing', str_replace_editor: 'editing', apply_patch: 'editing', todo_write: 'planning', update_goal: 'planning', subagent: 'subagents', spawn_teammate: 'subagents', subagent_fork: 'subagents', wait_agent: 'subagents', ask_user_question: 'waiting', propose_action: 'waiting', run_code: 'data', present: 'summary', cua: 'tools', cua_run_code: 'tools', some_mcp_tool: 'tools' };
   for (const [t, s] of Object.entries(cases)) assert.equal(I.stateForTool(t, undefined, r), s, t);
   assert.equal(I.stateForTool('write', { ext: 'md' }, r), 'writingdoc');
   assert.equal(I.stateForTool('edit', { ext: 'ts' }, r), 'editing');
@@ -140,7 +140,7 @@ test('v2 bash sub-classification and write->create', () => {
 });
 
 test('every real DSH tool maps to a state every pack can play', () => {
-  const tools = ['bash', 'pwsh', 'read', 'read_image', 'write', 'edit', 'str_replace_editor', 'apply_patch', 'glob', 'grep', 'web_fetch', 'web_search', 'subagent', 'subagent_fork', 'subagent_oar', 'spawn_teammate', 'wait_agent', 'send_message', 'session_send_message', 'team_task_create', 'todo_write', 'create_goal', 'update_goal', 'ralph', 'schedule_create', 'job_output', 'terminal_send', 'user_terminal_list', 'user_terminal_read', 'session_search', 'session_event_read', 'session_event_search', 'session_event_trace', 'session_trace', 'list_session', 'list_workspace', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'mcp__x__y', 'skill', 'plugin_manager', 'plugin_market', 'working_directory', 'create_worktree', 'enter_worktree', 'exit_worktree', 'load_workspace_dependencies', 'present', 'ask_user_question', 'propose_action', 'exit_plan_mode', 'lsp', 'stagehand_act', 'cordis_inspect', 'cordis_inspect_tree', 'run_code', 'office_convert', 'office_recalculate', 'office_render', 'document_convert', 'document_recalculate', 'document_render'];
+  const tools = ['bash', 'pwsh', 'read', 'read_image', 'write', 'edit', 'str_replace_editor', 'apply_patch', 'glob', 'grep', 'web_fetch', 'web_search', 'subagent', 'subagent_fork', 'subagent_oar', 'spawn_teammate', 'wait_agent', 'send_message', 'session_send_message', 'team_task_create', 'todo_write', 'create_goal', 'update_goal', 'ralph', 'schedule_create', 'job_output', 'terminal_send', 'user_terminal_list', 'user_terminal_read', 'session_search', 'session_event_read', 'session_event_search', 'session_event_trace', 'session_trace', 'list_session', 'list_workspace', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'mcp__x__y', 'skill', 'plugin_manager', 'plugin_market', 'working_directory', 'create_worktree', 'enter_worktree', 'exit_worktree', 'load_workspace_dependencies', 'present', 'ask_user_question', 'propose_action', 'exit_plan_mode', 'lsp', 'stagehand_act', 'cordis_inspect', 'cordis_inspect_tree', 'run_code', 'office_convert', 'office_recalculate', 'office_render', 'document_convert', 'document_recalculate', 'document_render', 'cua', 'cua_run_code'];
   const r = I.compileRules(I.DEFAULT_RULES);
   for (const pack of ['dafeiyu', 'claude']) {
     const m = JSON.parse(readFileSync(new URL('../assets/packs/' + pack + '/manifest.json', import.meta.url), 'utf8'));
@@ -623,4 +623,91 @@ test('2.2.0: todo/write is normalized and no checklist without todo_write', () =
   tr.feed(E('turn/start', { turn: 1 }, 1), true); tr.feed(E('turn/end', { turn: 1, reason: { kind: 'completed' } }, 2), true);
   assert.equal(tr.view().plan, null); assert.equal(tr.view().wrap.total, 0); assert.equal(tr.view().text, '完成 · 共 0 步');
   assert.equal(I.DEFAULT_SETTINGS.planList, true); assert.equal(I.DEFAULT_SETTINGS.costShow, 'threshold'); assert.equal(I.DEFAULT_SETTINGS.costThreshold, 0.05);
+});
+
+// ---------------------------------------------------------------- 2.3.0
+test('2.3.0: asset URL parsing uses localhost placeholder and keeps query behaviour', () => {
+  const src = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+  assert.match(src, /http:\/\/localhost/);
+  assert.doesNotMatch(src, /127\.0\.0\.1/);
+  const rel = parseRequestUrl('/api/dsh-task-mascot/asset?f=dafeiyu/done.webm');
+  assert.equal(rel.hostname, 'localhost');
+  assert.equal(rel.searchParams.get('f'), 'dafeiyu/done.webm');
+  const nested = parseRequestUrl('/api/dsh-task-mascot/asset?f=' + encodeURIComponent('dafeiyu/dex/cards/busy.lit.png'));
+  assert.equal(nested.searchParams.get('f'), 'dafeiyu/dex/cards/busy.lit.png');
+  const abs = parseRequestUrl('http://example.invalid/api/dsh-task-mascot/asset?f=claude/cmd.webm');
+  assert.equal(abs.searchParams.get('f'), 'claude/cmd.webm');
+});
+
+test('2.3.0: cua / cua_run_code map to tools and say 正在操作电脑', () => {
+  const r = I.compileRules(I.DEFAULT_RULES);
+  assert.equal(I.stateForTool('cua', undefined, r), 'tools');
+  assert.equal(I.stateForTool('cua_run_code', undefined, r), 'tools');
+  assert.notEqual(I.stateForTool('cua', undefined, r), 'data');
+  assert.equal(I.stateForTool('run_code', undefined, r), 'data', 'plain run_code stays 跑数据');
+  assert.equal(I.actionText('cua', {}), '正在操作电脑');
+  assert.equal(I.actionText('cua_run_code', { code: 'click' }), '正在操作电脑');
+  assert.notEqual(I.actionText('cua_run_code', {}), '调用工具 cua_run_code');
+  const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
+  const claude = JSON.parse(readFileSync(new URL('../assets/packs/claude/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(I.resolveState('tools', fish), 'cmd', 'tools reuses cmd animation, no new art');
+  assert.ok(claude.states[I.resolveState('tools', claude)]);
+  const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule });
+  tr.feed(E('turn/start', { turn: 1 }, 1), true, ck.now());
+  tr.feed(E('tool/call', { callId: 'c1', name: 'cua_run_code', arguments: '{}' }, 2), true, ck.now());
+  assert.equal(tr.view().state, 'tools');
+  assert.equal(tr.view().text, '正在操作电脑');
+  tr.feed(E('tool/result', { message: { toolCallId: 'c1', isError: false, content: 'ok' } }, 3), true, ck.now());
+  tr.feed(E('tool/call', { callId: 'c2', name: 'cua', arguments: '{}' }, 4), true, ck.now());
+  assert.equal(tr.view().steps.at(-1).text, '正在操作电脑');
+});
+
+test('2.3.0: 动作试演 walks typical states, stops cleanly, and does not unlock dex', () => {
+  const m = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/dex/manifest.json', import.meta.url), 'utf8'));
+  I.dex.m = m; I.dexLit().clear();
+  const before = [...I.dexLit()].sort().join(',');
+  assert.equal(I.DEMO_SEQUENCE.map((s) => s.state).join(','), 'reading,editing,test,waiting,allclear');
+  assert.equal(I.DEMO_SEQUENCE.map((s) => s.label).join(','), '读文件,改代码,跑测试,等审批,清单全勾');
+  let t = 1000; const timers = [];
+  const schedule = (fn, ms) => { const id = { at: t + ms, fn, cancelled: false }; timers.push(id); return id; };
+  const cancel = (id) => { if (id) id.cancelled = true; };
+  const advance = (ms) => { const end = t + ms; for (;;) { timers.sort((a, b) => a.at - b.at); const x = timers[0]; if (!x || x.at > end) break; timers.shift(); if (x.cancelled) continue; t = x.at; x.fn(); } t = end; };
+  const pending = () => timers.filter((x) => !x.cancelled).length;
+  const seen = [];
+  const demo = I.createDemoPreview({
+    dwellMs: 100,
+    schedule,
+    cancel,
+    onChange: (s) => seen.push({ running: s.running, state: s.state, label: s.label }),
+  });
+  demo.start();
+  assert.equal(demo.snapshot().state, 'reading');
+  assert.equal(pending(), 1);
+  advance(100); assert.equal(demo.snapshot().state, 'editing');
+  advance(100); assert.equal(demo.snapshot().state, 'test');
+  demo.stop();
+  assert.equal(demo.isRunning(), false);
+  assert.equal(demo.snapshot().state, null);
+  assert.equal(pending(), 0, 'stop cancels the pending timer');
+  advance(500);
+  assert.equal(demo.snapshot().running, false, 'stopped preview does not keep advancing');
+  demo.start();
+  advance(100); advance(100); advance(100); advance(100);
+  assert.equal(demo.snapshot().state, 'allclear');
+  advance(100);
+  assert.equal(demo.isRunning(), false);
+  assert.equal(demo.snapshot().state, null, 'finished preview restores idle');
+  assert.equal(pending(), 0, 'completed preview leaves no timers');
+  assert.equal([...I.dexLit()].sort().join(','), before, 'preview must not write dex progress');
+  assert.equal(I.dexUnlock('reading', { silent: true }), true, 'real unlock still works after preview');
+  I.dexLit().clear();
+});
+
+test('2.3.0: overlay interactive elements opt out of macOS window drag', () => {
+  const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(src, /WebkitAppRegion:\s*'no-drag'/);
+  assert.match(src, /#dsh-task-mascot\{[^}]*-webkit-app-region:no-drag/);
+  assert.match(src, /-webkit-app-region:no-drag/);
+  assert.match(src, /onPointerDown: onDown/);
+  assert.match(src, /setPointerCapture/);
 });
