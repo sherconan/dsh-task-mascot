@@ -69,14 +69,14 @@
       "webp": "done.webp",
       "poster": "done.png",
       "loop": false,
-      "durationMs": 3000
+      "durationMs": 4000
     },
     "error": {
       "webm": "error.webm",
       "webp": "error.webp",
       "poster": "error.png",
       "loop": false,
-      "durationMs": 3000
+      "durationMs": 4000
     },
     "web": {
       "webm": "web.webm",
@@ -233,19 +233,82 @@
       "webp": "editing_b.webp",
       "poster": "editing_b.png",
       "loop": true
+    },
+    "cua": {
+      "webm": "cua.webm",
+      "webp": "cua.webp",
+      "poster": "cua.png",
+      "loop": true
+    },
+    "ask": {
+      "webm": "ask.webm",
+      "webp": "ask.webp",
+      "poster": "ask.png",
+      "loop": true
+    },
+    "present": {
+      "webm": "present.webm",
+      "webp": "present.webp",
+      "poster": "present.png",
+      "loop": true
+    },
+    "document": {
+      "webm": "document.webm",
+      "webp": "document.webp",
+      "poster": "document.png",
+      "loop": true
+    },
+    "runcode": {
+      "webm": "runcode.webm",
+      "webp": "runcode.webp",
+      "poster": "runcode.png",
+      "loop": true
+    },
+    "skill": {
+      "webm": "skill.webm",
+      "webp": "skill.webp",
+      "poster": "skill.png",
+      "loop": true
+    },
+    "message": {
+      "webm": "message.webm",
+      "webp": "message.webp",
+      "poster": "message.png",
+      "loop": true
+    },
+    "allclear": {
+      "webm": "allclear.webm",
+      "webp": "allclear.webp",
+      "poster": "allclear.png",
+      "loop": true
+    },
+    "refused": {
+      "webm": "refused.webm",
+      "webp": "refused.webp",
+      "poster": "refused.png",
+      "loop": true
+    },
+    "plugin": {
+      "webm": "plugin.webm",
+      "webp": "plugin.webp",
+      "poster": "plugin.png",
+      "loop": true
     }
   },
   "fallback": {
     "data": [
+      "runcode",
       "reading"
     ],
     "tools": [
       "cmd"
     ],
     "writingdoc": [
+      "document",
       "editing"
     ],
     "summary": [
+      "present",
       "thinking"
     ],
     "idle": [
@@ -259,7 +322,7 @@
       "thinking"
     ]
   },
-  "version": 2,
+  "version": 3,
   "variants": {
     "coding": [
       "coding",
