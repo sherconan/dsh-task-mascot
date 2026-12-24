@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
+- 设置页「任务角色 Mascot」新增「动作试演」：本地按 读文件 → 改代码 → 跑测试 → 等审批 → 清单全勾 预览一遍，可随时停止。不调用模型、不联网，不写入图鉴进度；停止或离开设置页会清掉定时器。
+- DSH 0.3.0-rc.3+ 默认开启的 Computer Use（`cua` / `cua_run_code`）改为明确映射到「用工具」（沿用已有 cmd 动画，不加新画），步骤卡文案为「正在操作电脑」，不再显示「调用工具 cua_run_code」。
+- 解析素材请求路径时，占位 base 从 `http://127.0.0.1` 改为 `http://localhost`，行为不变，避免静态扫描把硬编码 IP 标成网络地址。
+- macOS Desktop 上，悬浮角色、图鉴弹层等可点区域加上 `-webkit-app-region: no-drag`，避免标题栏拖动带抢走点击；悬浮角色仍可拖动调整位置。
 - 补上 DSH 0.2.3-alpha.3 的 Office 工具改名（沿用已有动画，不加新画）：`document_render` / `document_convert` 走写文档，与 `office_render` / `office_convert` 相同；`document_recalculate` 走跑数据，与 `office_recalculate` 相同。旧名保留，旧会话回放不会掉到「用工具」。卡片文案仍是「正在渲染文档 / 正在转换文档 / 正在重算表格」，文件名读官方参数 `input`（也仍认 `path`）。
 - 图鉴仍是 33 格，无新条目。写文档 / 跑数据没有独立图鉴格（大肥鱼分别回退到改代码 / 读文件），触发说明不用改。
 - 补上 DSH 0.2.3-alpha.2 里一批新工具名的映射（沿用已有动画，不加新画）：`cordis_inspect` 走读文件（仍兼容旧的 `cordis_inspect_*`），`enter_worktree` / `exit_worktree` 走 git（保留 `create_worktree`，方便回放 rc.5 会话），`session_send_message` 走派子代理（不再误判成「翻看历史会话」），`list_session` / `list_workspace` 走翻记录。
