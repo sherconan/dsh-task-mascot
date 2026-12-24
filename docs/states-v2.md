@@ -32,13 +32,21 @@ v2 让大肥鱼不只"跟着每一步工具调用动"，还能看懂**整个 age
 | `worried` | 担心 | 连续失败 ≥ 2 次（`worriedN`） | 捂嘴着急 | error |
 | `denied` | 被拒绝 | 你在审批里点了拒绝 | 双手 ✗ | error |
 | `interrupted` | 已中断 | 你中断 / turn 被取消 | 惊讶 | waiting → idle |
-| `refused` | 模型拒答 | 模型流以 `refusal` 结束，`turn/end` 错误码 `CONTENT_REFUSED` | 担心（worried） | worried → error |
+| `refused` | 模型拒答 | 模型流以 `refusal` 结束，`turn/end` 错误码 `CONTENT_REFUSED` | 拒答（3.0.0 独立动画） | worried → denied → error |
 | `waiting` | 等你 | 审批或提问挂起 | — | — |
 | `sweat` | 有点久 | 一步运行 ≥ 20 s（或思考 ≥ 20 s，文字改成"深度思考中…"） | 冒汗 | thinking |
 | `tired` | 累了 | 一步 ≥ 60 s（3×步长阈值），或整轮 ≥ 2 min 时仍在思考 | 打哈欠 | waiting → thinking |
 | `cheer` | 终于搞定 | 整轮 ≥ 2 min 且成功结束 | 欢呼 | done |
 | `done` | 完成 | turn 正常结束 | — | — |
-| `allclear` | 清单全勾 | turn 正常结束，且本轮 Agent 待办（≥ 2 项）全部勾完（2.2.0） | 欢呼（cheer） | cheer → done |
+| `allclear` | 清单全勾 | turn 正常结束，且本轮 Agent 待办（≥ 2 项）全部勾完（2.2.0） | 清单全勾（3.0.0 独立动画） | cheer → done |
+| `cua` | 操作电脑 | `cua` `cua_run_code` | 操作电脑 | coding → tools → cmd |
+| `ask` | 主动提问 | `ask_user_question` | 提问 | waiting → thinking |
+| `present` | 交付成果 | `present` | 交付 | done → thinking |
+| `document` | 写文档 | `document_*`（不含 `document_recalculate`） | 写文档 | editing |
+| `runcode` | 跑代码 | `run_code` `document_recalculate` `workflow` | 跑代码 | coding |
+| `skill` | 加载技能 | `skill` | 翻技能手册 | reading |
+| `message` | 发消息 | `im_*` | 发消息 | web → thinking |
+| `plugin` | 插件环境 | `plugin_*` `change_host` `list_host` | 插件/主机 | mcp → tools → cmd |
 
 `_b` 是 A/B 变体，见第 4 节。所有回退链都以角色包里实际存在的状态为准，单测会检查每个 DSH 工具在两个包里都能播。
 
@@ -106,7 +114,7 @@ v2 让大肥鱼不只"跟着每一步工具调用动"，还能看懂**整个 age
 
 ## 6. 角色包
 
-- 大肥鱼 v2：37 个状态（11 个 v1 + 26 个 v2），manifest `"version": 2`，约 12 MB。
-- v2 状态：VP9 透明 webm（384 px，约 220 KB）+ 两帧 WebP 兜底（约 27 KB，Safari 用）+ PNG 海报。
+- 大肥鱼 v3：47 个状态（原 37 个全部换成 30fps 平滑循环，另加 10 个新动作），manifest `"version": 3`。
+- 动画：VP9 透明 webm（384 px，30fps）+ 动画 WebP 兜底（192 px，Safari 用）+ 256 px PNG 海报。`error` / `done` 播一次。
 - Claude娘不变（5.8 MB），新状态全部通过回退链播放。
 - 自制角色包只需提供想要的状态，缺的自动回退；也可以在 manifest 里声明自己的 `variants`。

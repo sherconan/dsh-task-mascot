@@ -1,6 +1,6 @@
 {
   "name": "dsh-task-mascot",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "description": "metsh · Task Mascot — 真跟着 Agent 每一步工具调用在动。A DeepSeek Harness Web plugin whose mascot acts out every live tool call (read / write / edit / search / run / plan / sub-agent / wait / error) with step cards in chat, shows the agent's own todo checklist with an end-of-turn wrap-up, and estimates each turn's cost locally. Swappable character packs (大肥鱼, Claude娘).",
   "type": "module",
   "main": "lib/index.js",

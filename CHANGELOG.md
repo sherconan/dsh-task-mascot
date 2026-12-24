@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- 大肥鱼角色包换成 47 段 384×384、30fps 的平滑循环动画（VP9 透明 webm + 192×192 动画 WebP 兜底 + 256×256 首帧 PNG）。原有 37 个状态全部重做；`error` / `done` 仍是播一次的收尾动作。
+- 新增 10 个动作与图鉴格：操作电脑 `cua`、主动提问 `ask`、交付成果 `present`、写文档 `document`、跑代码 `runcode`、加载技能 `skill`、发消息 `message`、清单全勾 `allclear`、模型拒答 `refused`、插件环境 `plugin`。图鉴现为 41 格；`allclear` / `refused` 改用自己的动画，不再借用欢呼 / 担心。
+- 工具映射：`cua` / `cua_run_code` → 操作电脑；`ask_user_question` → 主动提问；`present` → 交付成果；`document_*`（`document_recalculate` 除外）→ 写文档；`run_code` / `document_recalculate` → 跑代码；`skill` → 加载技能；`im_*` → 发消息；插件 / 主机管理（`plugin_*`、`change_host`、`list_host` 等）→ 插件环境。
+- DSH Program Mode（PTC）：订阅 `tool/ptc-dispatch-start`（兼容 `name` / `toolName` / `tool`），`run_code` 内部再调 `cua`、读文件、跑命令时，大肥鱼切到内层工具的动作和步骤文案，不再停在「跑代码」。
+- 没有新动画的角色包（如 Claude娘）按回退链播放，不会出现空地址。设置页「动作试演」之外，可单独预览当前角色包的每一段动画。
+- Claude娘角色包未改素材。
+
 ## 2.3.0
 
 - 设置页「任务角色 Mascot」新增「动作试演」：本地按 读文件 → 改代码 → 跑测试 → 等审批 → 清单全勾 预览一遍，可随时停止。不调用模型、不联网，不写入图鉴进度；停止或离开设置页会清掉定时器。

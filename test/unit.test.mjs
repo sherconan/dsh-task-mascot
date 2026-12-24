@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { normalizeSessionEvent, listPacks, safeResolve, parseRequestUrl } from '../lib/index.js';
+import { normalizeSessionEvent, listPacks, safeResolve, parseRequestUrl, ptcToolName, ptcCallId } from '../lib/index.js';
+import { existsSync, statSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function loadClient() {
   let mod; const sandbox = { window: { __ModuleLoader__: { load: ({ factory }) => { mod = factory((n) => (n === 'react' ? { createElement() {} } : {})); } } } };
@@ -15,7 +18,7 @@ test('client exports plugin entry', () => { assert.equal(typeof C.apply, 'functi
 
 test('default tool mapping', () => {
   const r = I.compileRules(I.DEFAULT_RULES);
-  const cases = { bash: 'cmd', pwsh: 'cmd', terminal_send: 'cmd', read: 'reading', grep: 'search', glob: 'search', web_search: 'web', web_fetch: 'web', read_image: 'media', mcp__github__x: 'mcp', session_search: 'memory', create_worktree: 'git', write: 'coding', edit: 'editing', str_replace_editor: 'editing', apply_patch: 'editing', todo_write: 'planning', update_goal: 'planning', subagent: 'subagents', spawn_teammate: 'subagents', subagent_fork: 'subagents', wait_agent: 'subagents', ask_user_question: 'waiting', propose_action: 'waiting', run_code: 'data', present: 'summary', cua: 'tools', cua_run_code: 'tools', some_mcp_tool: 'tools' };
+  const cases = { bash: 'cmd', pwsh: 'cmd', terminal_send: 'cmd', read: 'reading', grep: 'search', glob: 'search', web_search: 'web', web_fetch: 'web', read_image: 'media', mcp__github__x: 'mcp', session_search: 'memory', create_worktree: 'git', write: 'coding', edit: 'editing', str_replace_editor: 'editing', apply_patch: 'editing', todo_write: 'planning', update_goal: 'planning', subagent: 'subagents', spawn_teammate: 'subagents', subagent_fork: 'subagents', wait_agent: 'subagents', ask_user_question: 'ask', propose_action: 'waiting', run_code: 'runcode', present: 'present', cua: 'cua', cua_run_code: 'cua', some_mcp_tool: 'tools' };
   for (const [t, s] of Object.entries(cases)) assert.equal(I.stateForTool(t, undefined, r), s, t);
   assert.equal(I.stateForTool('write', { ext: 'md' }, r), 'writingdoc');
   assert.equal(I.stateForTool('edit', { ext: 'ts' }, r), 'editing');
@@ -29,8 +32,8 @@ test('user override rules win and bad regex is skipped', () => {
 
 test('fallback chain resolves to existing pack states', () => {
   const m = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(I.resolveState('writingdoc', m), 'editing');
-  assert.equal(I.resolveState('data', m), 'reading');
+  assert.equal(I.resolveState('writingdoc', m), 'document');
+  assert.equal(I.resolveState('data', m), 'runcode');
   assert.equal(I.resolveState('idle', m), 'waiting');
   assert.equal(I.resolveState('nonsense', m), 'thinking');
   for (const s of I.ALL_STATES) assert.ok(m.states[I.resolveState(s, m)], s);
@@ -140,7 +143,7 @@ test('v2 bash sub-classification and write->create', () => {
 });
 
 test('every real DSH tool maps to a state every pack can play', () => {
-  const tools = ['bash', 'pwsh', 'read', 'read_image', 'write', 'edit', 'str_replace_editor', 'apply_patch', 'glob', 'grep', 'web_fetch', 'web_search', 'subagent', 'subagent_fork', 'subagent_oar', 'spawn_teammate', 'wait_agent', 'send_message', 'session_send_message', 'team_task_create', 'todo_write', 'create_goal', 'update_goal', 'ralph', 'schedule_create', 'job_output', 'terminal_send', 'user_terminal_list', 'user_terminal_read', 'session_search', 'session_event_read', 'session_event_search', 'session_event_trace', 'session_trace', 'list_session', 'list_workspace', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'mcp__x__y', 'skill', 'plugin_manager', 'plugin_market', 'working_directory', 'create_worktree', 'enter_worktree', 'exit_worktree', 'load_workspace_dependencies', 'present', 'ask_user_question', 'propose_action', 'exit_plan_mode', 'lsp', 'stagehand_act', 'cordis_inspect', 'cordis_inspect_tree', 'run_code', 'office_convert', 'office_recalculate', 'office_render', 'document_convert', 'document_recalculate', 'document_render', 'cua', 'cua_run_code'];
+  const tools = ['bash', 'pwsh', 'read', 'read_image', 'write', 'edit', 'str_replace_editor', 'apply_patch', 'glob', 'grep', 'web_fetch', 'web_search', 'subagent', 'subagent_fork', 'subagent_oar', 'spawn_teammate', 'wait_agent', 'send_message', 'session_send_message', 'team_task_create', 'todo_write', 'create_goal', 'update_goal', 'ralph', 'schedule_create', 'job_output', 'terminal_send', 'user_terminal_list', 'user_terminal_read', 'session_search', 'session_event_read', 'session_event_search', 'session_event_trace', 'session_trace', 'list_session', 'list_workspace', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'mcp__x__y', 'skill', 'plugin_manager', 'plugin_market', 'working_directory', 'create_worktree', 'enter_worktree', 'exit_worktree', 'load_workspace_dependencies', 'present', 'ask_user_question', 'propose_action', 'exit_plan_mode', 'lsp', 'stagehand_act', 'cordis_inspect', 'cordis_inspect_tree', 'run_code', 'office_convert', 'office_recalculate', 'office_render', 'document_convert', 'document_recalculate', 'document_render', 'cua', 'cua_run_code', 'im_send', 'im_reply', 'change_host', 'list_host', 'manage_plugins'];
   const r = I.compileRules(I.DEFAULT_RULES);
   for (const pack of ['dafeiyu', 'claude']) {
     const m = JSON.parse(readFileSync(new URL('../assets/packs/' + pack + '/manifest.json', import.meta.url), 'utf8'));
@@ -237,9 +240,9 @@ test('v2: non-zero shell exit counts as failure (retry -> worried), diff exit do
   assert.equal(call('d', 'ls', 'x\n[exit code: 0]').state, 'cmd');
 });
 
-test('dex: 33 public entries map to real states and unlock once', () => {
+test('dex: 41 public entries map to real states and unlock once', () => {
   const m = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/dex/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(m.entries.length, 33); assert.equal(m.private, false);
+  assert.equal(m.entries.length, 41); assert.equal(m.private, false);
   for (const e of m.entries) { assert.ok(I.ALL_STATES.includes(e.id), e.id); for (const k of ['lit', 'lit@2x', 'locked', 'locked@2x']) assert.ok(readFileSync(new URL('../assets/packs/dafeiyu/dex/' + e[k], import.meta.url)).length > 0); }
   I.dex.m = m; I.dexLit().clear();
   assert.equal(I.dexUnlock('coding', { silent: true }), true);
@@ -278,9 +281,9 @@ test('0.2.2-rc.2: each new tool name maps to a specific state (not generic tools
     user_terminal_list: 'reading',
     user_terminal_read: 'reading',
     list_mcp_resource_templates: 'mcp',
-    office_convert: 'writingdoc',
-    office_recalculate: 'data',
-    office_render: 'writingdoc',
+    office_convert: 'document',
+    office_recalculate: 'runcode',
+    office_render: 'document',
     propose_action: 'waiting',
     spawn_teammate: 'subagents',
   };
@@ -314,7 +317,7 @@ test('0.2.3-alpha.2: new tool names map to specific states (not generic tools)',
     session_search: 'memory',
     session_read: 'memory',
     session_list: 'memory',
-    working_directory: 'tools',
+    working_directory: 'plugin',
     propose_action: 'waiting',
   };
   for (const [t, st] of Object.entries(cases)) assert.equal(I.stateForTool(t, undefined, r), st, t);
@@ -359,7 +362,7 @@ test('0.2.3-alpha.2: fixture replay maps new tools and keeps rc.5 names', () => 
     { tool: 'session_search', state: 'memory', text: '翻看历史会话 "login bug"' },
   ]);
   const dex = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/dex/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(dex.entries.length, 33);
+  assert.equal(dex.entries.length, 41);
   const byId = Object.fromEntries(dex.entries.map((e) => [e.id, e]));
   assert.match(byId.reading.trigger, /cordis_inspect/);
   assert.match(byId.git.trigger, /enter_worktree/);
@@ -372,12 +375,12 @@ test('0.2.3-alpha.2: fixture replay maps new tools and keeps rc.5 names', () => 
 test('0.2.3-alpha.3: document_* maps like office_* and old names still work', () => {
   const r = I.compileRules(I.DEFAULT_RULES);
   const cases = {
-    document_render: 'writingdoc',
-    document_convert: 'writingdoc',
-    document_recalculate: 'data',
-    office_render: 'writingdoc',
-    office_convert: 'writingdoc',
-    office_recalculate: 'data',
+    document_render: 'document',
+    document_convert: 'document',
+    document_recalculate: 'runcode',
+    office_render: 'document',
+    office_convert: 'document',
+    office_recalculate: 'runcode',
   };
   for (const [t, st] of Object.entries(cases)) {
     assert.equal(I.stateForTool(t, undefined, r), st, t);
@@ -386,9 +389,9 @@ test('0.2.3-alpha.3: document_* maps like office_* and old names still work', ()
   // rc.5 and earlier names stay on their existing states
   const prior = {
     read: 'reading', grep: 'search', write: 'coding', edit: 'editing', apply_patch: 'editing', bash: 'cmd',
-    run_code: 'data', workflow: 'data', todo_write: 'planning', subagent: 'subagents', present: 'summary',
-    ask_user_question: 'waiting', cordis_inspect: 'reading', enter_worktree: 'git', exit_worktree: 'git',
-    session_send_message: 'subagents', list_session: 'memory', propose_action: 'waiting', working_directory: 'tools',
+    run_code: 'runcode', workflow: 'runcode', todo_write: 'planning', subagent: 'subagents', present: 'present',
+    ask_user_question: 'ask', cordis_inspect: 'reading', enter_worktree: 'git', exit_worktree: 'git',
+    session_send_message: 'subagents', list_session: 'memory', propose_action: 'waiting', working_directory: 'plugin',
     spawn_teammate: 'subagents',
   };
   for (const [t, st] of Object.entries(prior)) assert.equal(I.stateForTool(t, undefined, r), st, 'prior ' + t);
@@ -406,10 +409,10 @@ test('0.2.3-alpha.3: document_* maps like office_* and old names still work', ()
   assert.equal(I.actionText('document_convert', {}), '正在转换文档');
   assert.equal(I.actionText('document_recalculate', {}), '正在重算表格');
   const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(I.resolveState('writingdoc', fish), 'editing', '写文档 reuses the editing animation');
-  assert.equal(I.resolveState('data', fish), 'reading', '跑数据 reuses the reading animation');
+  assert.equal(I.resolveState('writingdoc', fish), 'document', '写文档 uses the document animation');
+  assert.equal(I.resolveState('data', fish), 'runcode', '跑数据 uses the runcode animation');
   const dex = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/dex/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(dex.entries.length, 33);
+  assert.equal(dex.entries.length, 41);
   assert.equal(dex.entries.some((e) => e.id === 'writingdoc' || e.id === 'data'), false);
 });
 
@@ -426,15 +429,15 @@ test('0.2.3-alpha.3: fixture replay maps document_* and keeps office_* plus rc.5
     }
   }
   assert.deepEqual(seen, [
-    { tool: 'document_render', state: 'writingdoc', text: '正在渲染文档 slides/q3.pptx' },
-    { tool: 'document_convert', state: 'writingdoc', text: '正在转换文档 docs/brief.docx' },
-    { tool: 'document_recalculate', state: 'data', text: '正在重算表格 sheets/model.xlsx' },
-    { tool: 'office_render', state: 'writingdoc', text: '正在渲染文档 slides/old.pptx' },
-    { tool: 'office_convert', state: 'writingdoc', text: '正在转换文档 docs/old.docx' },
-    { tool: 'office_recalculate', state: 'data', text: '正在重算表格 sheets/old.xlsx' },
+    { tool: 'document_render', state: 'document', text: '正在渲染文档 slides/q3.pptx' },
+    { tool: 'document_convert', state: 'document', text: '正在转换文档 docs/brief.docx' },
+    { tool: 'document_recalculate', state: 'runcode', text: '正在重算表格 sheets/model.xlsx' },
+    { tool: 'office_render', state: 'document', text: '正在渲染文档 slides/old.pptx' },
+    { tool: 'office_convert', state: 'document', text: '正在转换文档 docs/old.docx' },
+    { tool: 'office_recalculate', state: 'runcode', text: '正在重算表格 sheets/old.xlsx' },
     { tool: 'read', state: 'reading', text: '正在读 src/app.ts' },
     { tool: 'apply_patch', state: 'editing', text: '正在改 src/app.ts' },
-    { tool: 'run_code', state: 'data', text: '调用工具 run_code' },
+    { tool: 'run_code', state: 'runcode', text: '正在跑代码' },
   ]);
   const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
   const claude = JSON.parse(readFileSync(new URL('../assets/packs/claude/manifest.json', import.meta.url), 'utf8'));
@@ -476,7 +479,7 @@ test('0.2.2-rc.5: CONTENT_REFUSED is a model refusal, not a generic error', () =
   assert.equal(I.turnErrorCode({ reason: { kind: 'error', error: { code: 'CONTENT_REFUSED', message: 'DeepSeek refused to answer under its content safety review' } } }), 'CONTENT_REFUSED');
   assert.equal(I.turnErrorCode({ reason: { kind: 'error', error: { code: 'MALFORMED_RESPONSE', message: 'bad' } } }), 'MALFORMED_RESPONSE');
   assert.equal(I.turnErrorCode({ reason: { kind: 'completed' } }), '');
-  assert.equal(I.resolveState('refused', JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'))), 'worried');
+  assert.equal(I.resolveState('refused', JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'))), 'refused');
   live(E('turn/start', { turn: 1 }, ++q));
   live(E('turn/end', { reason: { kind: 'error', error: { code: 'CONTENT_REFUSED', message: 'DeepSeek refused to answer under its content safety review' } } }, ++q));
   assert.equal(tr.view().state, 'refused');
@@ -564,7 +567,7 @@ test('2.2.0: pricing table, peak/idle, non-DeepSeek routes show tokens only', ()
   assert.equal(I.fmtCost(0.004), '不到 ¥0.01'); assert.equal(I.fmtCost(0.31), '约 ¥0.31'); assert.equal(I.costPhrase(I.newUsage()), '');
 });
 
-test('2.2.0: all items checked -> 清单全勾 (dex #33), plays cheer', () => {
+test('2.2.0: all items checked -> 清单全勾 (dex #33), plays allclear', () => {
   const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule }); let q = 0;
   const live = (t, d) => tr.feed(E(t, d, ++q), true, ck.now());
   live('turn/start', { turn: 1 });
@@ -576,7 +579,7 @@ test('2.2.0: all items checked -> 清单全勾 (dex #33), plays cheer', () => {
   live('turn/end', { turn: 1, reason: { kind: 'completed' } });
   assert.equal(tr.view().state, 'allclear'); assert.equal(tr.view().text, '全部搞定 2/2 ✓'); assert.equal(tr.S.cur.kind, 'done');
   const pm = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(I.resolveState('allclear', pm), 'cheer');
+  assert.equal(I.resolveState('allclear', pm), 'allclear');
   assert.equal(I.STATE_ZH.allclear, '清单全勾');
 });
 
@@ -639,23 +642,24 @@ test('2.3.0: asset URL parsing uses localhost placeholder and keeps query behavi
   assert.equal(abs.searchParams.get('f'), 'claude/cmd.webm');
 });
 
-test('2.3.0: cua / cua_run_code map to tools and say 正在操作电脑', () => {
+test('2.3.0: cua / cua_run_code map to cua and say 正在操作电脑', () => {
   const r = I.compileRules(I.DEFAULT_RULES);
-  assert.equal(I.stateForTool('cua', undefined, r), 'tools');
-  assert.equal(I.stateForTool('cua_run_code', undefined, r), 'tools');
-  assert.notEqual(I.stateForTool('cua', undefined, r), 'data');
-  assert.equal(I.stateForTool('run_code', undefined, r), 'data', 'plain run_code stays 跑数据');
+  assert.equal(I.stateForTool('cua', undefined, r), 'cua');
+  assert.equal(I.stateForTool('cua_run_code', undefined, r), 'cua');
+  assert.notEqual(I.stateForTool('cua', undefined, r), 'runcode');
+  assert.equal(I.stateForTool('run_code', undefined, r), 'runcode', 'plain run_code stays 跑代码');
   assert.equal(I.actionText('cua', {}), '正在操作电脑');
   assert.equal(I.actionText('cua_run_code', { code: 'click' }), '正在操作电脑');
   assert.notEqual(I.actionText('cua_run_code', {}), '调用工具 cua_run_code');
   const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
   const claude = JSON.parse(readFileSync(new URL('../assets/packs/claude/manifest.json', import.meta.url), 'utf8'));
-  assert.equal(I.resolveState('tools', fish), 'cmd', 'tools reuses cmd animation, no new art');
-  assert.ok(claude.states[I.resolveState('tools', claude)]);
+  assert.equal(I.resolveState('cua', fish), 'cua');
+  assert.equal(I.resolveState('tools', fish), 'cmd', 'generic tools still reuse cmd');
+  assert.ok(claude.states[I.resolveState('cua', claude)]);
   const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule });
   tr.feed(E('turn/start', { turn: 1 }, 1), true, ck.now());
   tr.feed(E('tool/call', { callId: 'c1', name: 'cua_run_code', arguments: '{}' }, 2), true, ck.now());
-  assert.equal(tr.view().state, 'tools');
+  assert.equal(tr.view().state, 'cua');
   assert.equal(tr.view().text, '正在操作电脑');
   tr.feed(E('tool/result', { message: { toolCallId: 'c1', isError: false, content: 'ok' } }, 3), true, ck.now());
   tr.feed(E('tool/call', { callId: 'c2', name: 'cua', arguments: '{}' }, 4), true, ck.now());
@@ -710,4 +714,152 @@ test('2.3.0: overlay interactive elements opt out of macOS window drag', () => {
   assert.match(src, /-webkit-app-region:no-drag/);
   assert.match(src, /onPointerDown: onDown/);
   assert.match(src, /setPointerCapture/);
+});
+
+// ---------------------------------------------------------------- 3.0.0
+const NEW_STATES = ['cua', 'ask', 'present', 'document', 'runcode', 'skill', 'message', 'allclear', 'refused', 'plugin'];
+const PACK_ROOT = fileURLToPath(new URL('../assets/packs', import.meta.url));
+
+test('3.0.0: ten new tool-to-state mappings and allclear/refused transitions', () => {
+  const r = I.compileRules(I.DEFAULT_RULES);
+  const cases = {
+    cua: 'cua', cua_run_code: 'cua',
+    ask_user_question: 'ask',
+    present: 'present',
+    document_render: 'document', document_convert: 'document', document_export: 'document',
+    document_recalculate: 'runcode', run_code: 'runcode',
+    skill: 'skill',
+    im_send: 'message', im_reply: 'message', im_history: 'message',
+    plugin_manager: 'plugin', plugin_market: 'plugin', manage_plugins: 'plugin', switch_host: 'plugin', change_host: 'plugin', list_host: 'plugin',
+  };
+  for (const [t, s] of Object.entries(cases)) assert.equal(I.stateForTool(t, undefined, r), s, t);
+  assert.equal(I.actionText('skill', { name: 'office' }), '正在加载技能 office');
+  assert.equal(I.actionText('im_send', { chat: '值班群' }), '正在发消息 · 值班群');
+  assert.equal(I.actionText('plugin_manager', { action: 'install' }), '正在管理插件 · install');
+  assert.equal(I.actionText('stagehand_navigate', { url: 'https://example.com' }), '正在打开网页 https://example.com');
+  assert.equal(I.actionText('schedule_create', { title: '周报' }), '正在创建日程 周报');
+  assert.equal(I.actionText('terminal_open', { name: 'dev' }), '正在打开终端 dev');
+  assert.equal(I.actionText('run_code', { description: '汇总表格' }), '正在跑代码：汇总表格');
+  const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule }); let q = 0;
+  const live = (t, d) => tr.feed(E(t, d, ++q), true, ck.now());
+  live('turn/start', { turn: 1 });
+  live('todo/write', { todos: [{ content: 'A', status: 'completed' }, { content: 'B', status: 'completed' }] });
+  live('turn/end', { turn: 1, reason: { kind: 'completed' } });
+  assert.equal(tr.view().state, 'allclear');
+  const t2 = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule });
+  t2.feed(E('turn/start', { turn: 1 }, 1), true, ck.now());
+  t2.feed(E('turn/end', { reason: { kind: 'error', error: { code: 'CONTENT_REFUSED' } } }, 2), true, ck.now());
+  assert.equal(t2.view().state, 'refused');
+  const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(I.resolveState('allclear', fish), 'allclear');
+  assert.equal(I.resolveState('refused', fish), 'refused');
+});
+
+test('3.0.0: tool/ptc-dispatch-start switches from run_code to the inner tool', () => {
+  const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule }); let q = 0;
+  const live = (e) => tr.feed(e, true, ck.now());
+  live(E('turn/start', { turn: 1 }, ++q));
+  live(E('tool/call', { callId: 'rc1', name: 'run_code', arguments: '{"description":"操作电脑并读文件"}' }, ++q));
+  assert.equal(tr.view().state, 'runcode');
+  assert.match(tr.view().text, /正在跑代码/);
+  live(E('tool/ptc-dispatch-start', { rootCallId: 'rc1', parentCallId: 'rc1', subCallId: 'rc1:ptc:1', name: 'cua', arguments: { action: 'click' } }, ++q));
+  assert.equal(tr.view().state, 'cua');
+  assert.equal(tr.view().text, '正在操作电脑');
+  live(E('tool/ptc-dispatch', { rootCallId: 'rc1', parentCallId: 'rc1', subCallId: 'rc1:ptc:1', name: 'cua', arguments: { action: 'click' }, isError: false, content: [{ type: 'text', text: 'ok' }] }, ++q));
+  live(E('tool/ptc-dispatch-start', { parentCallId: 'rc1', subCallId: 'rc1:ptc:2', toolName: 'read', arguments: { file_path: 'README.md' } }, ++q));
+  assert.equal(tr.view().state, 'reading');
+  assert.equal(tr.view().text, '正在读 README.md');
+  live(E('tool/ptc-dispatch', { subCallId: 'rc1:ptc:2', tool: 'read', isError: false, content: 'ok' }, ++q));
+  live(E('tool/ptc-dispatch-start', { callId: 'rc1:ptc:3', tool: 'bash', args: { command: 'npm test' } }, ++q));
+  assert.equal(tr.view().state, 'test');
+  assert.match(tr.view().text, /运行 npm test/);
+  live(E('tool/result', { message: { toolCallId: 'rc1', isError: false, content: 'done' } }, ++q));
+  live(E('turn/end', { reason: { kind: 'completed' } }, ++q));
+  assert.equal(tr.view().state, 'done');
+  const start = normalizeSessionEvent('s1', { type: 'tool/ptc-dispatch-start', data: { subCallId: 'p:ptc:1', toolName: 'grep', arguments: { pattern: 'x', path: '/secret/a.ts' } } });
+  assert.deepEqual([start.kind, start.tool, start.callId, start.ptc, start.args.ext], ['tool-call', 'grep', 'p:ptc:1', true, 'ts']);
+  assert.ok(!JSON.stringify(start).includes('secret'));
+  assert.equal(ptcToolName({ tool: 'read' }), 'read');
+  assert.equal(ptcCallId({ id: 'z' }), 'z');
+  assert.equal(I.ptcToolName({ name: 'cua' }), 'cua');
+});
+
+test('3.0.0: dafeiyu asset integrity for every pack state and dex card', () => {
+  const man = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
+  const states = Object.keys(man.states);
+  assert.equal(states.length, 47);
+  for (const s of states) {
+    for (const ext of ['.webm', '.webp', '.png']) {
+      const f = path.join(PACK_ROOT, 'dafeiyu', s + ext);
+      assert.ok(existsSync(f), f);
+      assert.ok(statSync(f).size > 0, f + ' empty');
+    }
+    assert.equal(man.states[s].webm, s + '.webm');
+    assert.equal(man.states[s].webp, s + '.webp');
+    assert.equal(man.states[s].poster, s + '.png');
+  }
+  assert.equal(man.states.error.loop, false);
+  assert.equal(man.states.done.loop, false);
+  const dex = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/dex/manifest.json', import.meta.url), 'utf8'));
+  const cards = readdirSync(path.join(PACK_ROOT, 'dafeiyu/dex/cards'));
+  assert.equal(cards.some((n) => /^(cua|ask|present|document|runcode|skill|message|plugin)\.png$/.test(n)), false, 'no stray <state>.png in dex/cards');
+  for (const e of dex.entries) {
+    for (const k of ['lit', 'lit@2x', 'locked', 'locked@2x']) {
+      const f = path.join(PACK_ROOT, 'dafeiyu/dex', e[k]);
+      assert.ok(existsSync(f), e.id + ' ' + k);
+      assert.ok(statSync(f).size > 0, f);
+    }
+    assert.equal(e.artSourceState, e.id);
+  }
+  for (const s of NEW_STATES) assert.ok(dex.entries.some((e) => e.id === s), 'dex has ' + s);
+});
+
+test('3.0.0: claude pack falls back for all 10 new states with no missing files', () => {
+  const claude = JSON.parse(readFileSync(new URL('../assets/packs/claude/manifest.json', import.meta.url), 'utf8'));
+  const expect = {
+    cua: ['tools', 'coding', 'cmd'],
+    ask: ['waiting', 'thinking'],
+    present: ['done', 'thinking'],
+    document: ['editing'],
+    runcode: ['coding'],
+    skill: ['reading'],
+    message: ['web', 'thinking', 'search'],
+    allclear: ['cheer', 'done'],
+    refused: ['worried', 'denied', 'error'],
+    plugin: ['mcp', 'tools', 'cmd'],
+  };
+  for (const s of NEW_STATES) {
+    const resolved = I.resolveState(s, claude);
+    assert.ok(claude.states[resolved], 'claude resolves ' + s + ' -> ' + resolved);
+    const chain = expect[s];
+    assert.ok(chain.includes(resolved) || claude.states[resolved], s + ' fallback ' + resolved);
+    for (const ext of ['webm', 'webp', 'poster']) {
+      const file = claude.states[resolved][ext];
+      const f = path.join(PACK_ROOT, 'claude', file);
+      assert.ok(existsSync(f) && statSync(f).size > 0, 'claude ' + s + ' -> ' + resolved + ' ' + file);
+    }
+  }
+  assert.equal(I.resolveState('cua', claude), 'coding');
+  assert.equal(I.resolveState('ask', claude), 'waiting');
+  assert.equal(I.resolveState('present', claude), 'done');
+  assert.equal(I.resolveState('document', claude), 'editing');
+  assert.equal(I.resolveState('runcode', claude), 'coding');
+  assert.equal(I.resolveState('skill', claude), 'reading');
+  assert.equal(I.resolveState('message', claude), 'search');
+  assert.equal(I.resolveState('allclear', claude), 'done');
+  assert.equal(I.resolveState('refused', claude), 'error');
+  assert.equal(I.resolveState('plugin', claude), 'cmd');
+});
+
+test('3.0.0: settings preview can resolve every dafeiyu animation', () => {
+  const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(Object.keys(fish.states).length, 47);
+  for (const s of Object.keys(fish.states)) {
+    const resolved = I.resolveState(s, fish);
+    assert.equal(resolved, s, s);
+    assert.ok(fish.states[resolved].webm);
+  }
+  const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(src, /data-preview-pick/);
+  assert.match(src, /预览单个动作/);
 });

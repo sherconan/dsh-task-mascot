@@ -40,13 +40,13 @@ dsh plugin --profile web add github:sherconan/dsh-task-mascot   # 或 npm 包：
 | 步骤感 | 无 | **第 N 步**、本步耗时、总耗时、迷你时间线 |
 | 聊天里 | 无 | 对话流里的**内联步骤卡片**，每步 ✓ 成功 / ✗ 失败，本轮结束有总结 + 回放 |
 | 待办与花费 | 手动加的生活待办 / 余额 | **Agent 自己的待办清单**逐项打勾，结束时汇总没做完和没跑通的；本轮花费估算（本地计算）（2.2.0） |
-| 状态粒度 | 2–3 种 | 读文件 / 写代码 / 新建 / 改代码 / 对比 / 搜索 / 上网 / 跑命令（git·测试·装依赖·下载·删除）/ MCP / 做计划 / 派子代理 / 等你确认 / 完成 / 出错 … 共 38 种（v2） |
+| 状态粒度 | 2–3 种 | 读文件 / 写代码 / 改代码 / 写文档 / 跑代码 / 操作电脑 / 搜索 / 上网 / 跑命令 / 做计划 / 派子代理 / 等你确认 / 完成 / 出错 … 大肥鱼 47 段 30fps 平滑动画（v3） |
 | 看懂循环 | 无 | **第 N 轮**、重试、连续失败会着急、连发工具会手忙脚乱、子任务完成、被拒绝 / 被中断（v2） |
 | 时长 | 无 | 一步超过 20 s 冒汗、60 s 犯困，长任务结束欢呼，阈值可调（v2） |
 | 审批 | 会挡住按钮 | 显示"等你确认"，并**自动避让**审批按钮和输入框 |
 | 角色 | 固定 | **可替换角色包**（自带 大肥鱼、Claude娘），丢个文件夹就能加 |
 | 映射 | 写死 | 设置里可编辑 **工具 → 动画** 映射规则（正则） |
-| 体积 | — | 两个角色包合计约 18 MB（VP9 透明 webm + Safari 用 WebP 兜底） |
+| 体积 | — | 两个角色包合计约 48 MB（大肥鱼 47 段 30fps VP9 透明 webm + Safari 用 WebP 兜底；Claude娘不变） |
 
 其他细节：每步至少停留 600 ms 排队播放不丢步；流式参数只显示已闭合的值不闪烁；三种展示面（内联卡片 / 输入框上方 Dock 条 / 悬浮宠物）可任意组合，默认内联卡片在视野里时不再重复显示 Dock 条，卡片滚出视野才出现（设置里「状态条何时显示」可改成「总是」）；宠物可拖动、双击归位；可选提示音（默认关）。
 
@@ -63,8 +63,9 @@ dsh plugin --profile web add github:sherconan/dsh-task-mascot   # 或 npm 包：
 ![收尾：还剩一项没做 + 失败推断 + 花费](docs/screenshot-plan-wrapup.png)
 ![清单全勾](docs/screenshot-plan-allclear.png)
 
-- **大肥鱼图鉴（2.1.0）**：33 格收集卡（2.2.0 新增「清单全勾」），Agent 第一次触发某种动作（写代码、搜索、跑测试、出错……）时点亮一格，右上角弹出一张不挡对话的「新解锁」小提示（短时间内连续解锁会合并成一张，点它打开图鉴）。设置页「打开图鉴」或右键悬浮角色查看；进度只存在本地 localStorage。
-- **动作试演（2.3.0）**：设置页「任务角色 Mascot」里可点「动作试演」，本地按 读文件 → 改代码 → 跑测试 → 等审批 → 清单全勾 走一遍。可随时停止；不调用模型、不联网，也不写入图鉴进度。
+- **大肥鱼图鉴（2.1.0 / 3.0.0）**：41 格收集卡（3.0.0 新增操作电脑、主动提问、交付成果、写文档、跑代码、加载技能、发消息、插件环境，且「清单全勾」「模型拒答」改用独立动画）。Agent 第一次触发某种动作时点亮一格，右上角弹出一张不挡对话的「新解锁」小提示。设置页「打开图鉴」或右键悬浮角色查看；进度只存在本地 localStorage。
+- **动作试演（2.3.0 / 3.0.0）**：设置页可点「动作试演」走一遍典型步骤，也可「预览单个动作」播放当前角色包的任意一段动画。可随时停止；不调用模型、不联网，也不写入图鉴进度。
+- **Program Mode（3.0.0）**：DSH 用 `run_code` 跑程序时，插件跟随 `tool/ptc-dispatch-start`，内层再调操作电脑、读文件、跑命令时大肥鱼切到对应动作，而不是一直停在「跑代码」。
 
 ## 工具 → 动画映射 / Tool → state mapping
 
@@ -75,22 +76,27 @@ First match wins (`tool`/`ext` are regexes; `ext` = target file extension). Edit
 
 | dsh 工具 / tools | 状态 / state | 大肥鱼实际动画 |
 |---|---|---|
-| `write` / `edit` / `str_replace_editor` / `apply_patch` 且目标是 md/txt/rst/doc/tex | `writingdoc` 写文档 | editing（回退）|
+| `write` / `edit` / `str_replace_editor` / `apply_patch` 且目标是 md/txt/rst/doc/tex | `writingdoc` 写文档 | document（回退）|
 | `write` | `coding` 写代码 | coding |
 | `edit`, `str_replace_editor`, `apply_patch` | `editing` 改代码 | editing |
 | `read`, `read_image`, `read_mcp_resource`, `lsp`, `cordis_inspect`, `user_terminal_list`, `user_terminal_read` | `reading` 读文件 | reading |
-| `glob`, `grep`, `web_search`, `web_fetch`, `stagehand_*` | `search` 搜索 | search |
+| `glob`, `grep` | `search` 搜索 | search |
+| `web_search`, `web_fetch`, `stagehand_*` | `web` 上网 | web |
 | `list_session`, `list_workspace`, `session_search`, `session_read`, `session_list` | `memory` 翻记录 | memory |
 | `bash`, `pwsh`, `terminal_*`, `job_*` | `cmd` 跑命令 | cmd |
-| `run_code`, `workflow`, `office_recalculate`, `document_recalculate` | `data` 跑数据 | reading（回退）|
-| `office_convert`, `office_render`, `document_convert`, `document_render` | `writingdoc` 写文档 | editing（回退）|
+| `run_code`, `workflow`, `office_recalculate`, `document_recalculate` | `runcode` 跑代码 | runcode |
+| `office_convert`, `office_render`, `document_convert`, `document_render`, 其它 `document_*` | `document` 写文档 | document |
 | `todo_write`, `exit_plan_mode`, `*_goal`, `schedule_*` | `planning` 做计划 | planning |
 | `subagent`, `subagent_fork`, `subagent_oar`, `send_message`, `session_send_message`, `list_agents`, `interrupt_agent`, `spawn_teammate`, `wait_agent`, `team_task_*`, `ralph` | `subagents` 派子代理 | subagents |
-| `ask_user_question`, `propose_action` | `waiting` 等你确认 | waiting |
-| `list_mcp_resources`, `list_mcp_resource_templates`, `mcp__*` | `mcp` 调用 MCP | tools（回退）|
-| `cua`, `cua_run_code` | `tools` 用工具 | cmd（回退）；卡片文案「正在操作电脑」 |
-| `present` | `summary` 总结 | thinking（回退）|
-| 其它 (MCP 等) / anything else | `tools` | cmd（回退）|
+| `ask_user_question` | `ask` 主动提问 | ask |
+| `propose_action` | `waiting` 等你确认 | waiting |
+| `list_mcp_resources`, `list_mcp_resource_templates`, `mcp__*` | `mcp` 调用 MCP | mcp |
+| `cua`, `cua_run_code` | `cua` 操作电脑 | cua |
+| `present` | `present` 交付成果 | present |
+| `skill` | `skill` 加载技能 | skill |
+| `im_*` | `message` 发消息 | message |
+| `plugin_*`, `plugin_manager`, `plugin_market`, `change_host`, `list_host`, `manage_plugins` | `plugin` 插件环境 | plugin |
+| 其它 / anything else | `tools` | cmd（回退）|
 
 生命周期 / lifecycle（优先级从高到低 / priority high→low）：
 
@@ -193,9 +199,10 @@ E2E 脚本在 `test/e2e/`（Playwright），截图输出到 `qa/`（已 gitignor
 - Inline step cards in the chat with per-step success/failure, plus an end-of-turn summary with replay.
 - Fine-grained states: read / write / edit / docs / search / run / plan / sub-agent / waiting for approval / done / error.
 - Dodges approval buttons and the input box automatically.
-- Swappable character packs (ships Whale Girl 大肥鱼 and Claude娘) and an editable tool→animation mapping. ~13 MB.
+- Swappable character packs (ships 大肥鱼 and Claude娘) and an editable tool→animation mapping. About 48 MB with the v3 大肥鱼 pack.
 - **2.2.0:** shows the agent's own `todo_write` checklist and checks items off live; at the end of a turn it lists what is left and which steps failed (inferred from failed tool calls, since todo_write has no failed status). Estimates each turn's cost from per-call token usage at DeepSeek list prices with peak/off-peak hours (always marked as approximate; tokens only for non-DeepSeek models). Computed in your browser, no network, no API key.
-- **2.3.0:** maps Computer Use (`cua` / `cua_run_code`) to the existing tools animation with the step text 「正在操作电脑」; Settings has a local 「动作试演」 preview (read → edit → test → wait for approval → checklist clear) that can be stopped and does not unlock dex cards; overlay controls opt out of the macOS Desktop title-bar drag region.
+- **2.3.0:** maps Computer Use (`cua` / `cua_run_code`) with the step text 「正在操作电脑」; Settings has a local 「动作试演」 preview that can be stopped and does not unlock dex cards; overlay controls opt out of the macOS Desktop title-bar drag region.
+- **3.0.0:** 大肥鱼 ships 47 smooth 30fps animations, including 10 new actions and dex cards (`cua`, `ask`, `present`, `document`, `runcode`, `skill`, `message`, `allclear`, `refused`, `plugin`). Program Mode follows `tool/ptc-dispatch-start` so inner tools inside `run_code` switch the mascot off the runcode clip. Packs without the new clips (Claude娘) fall back to an existing state.
 - Runs fully locally; makes no external network calls.
 - **Safety and uninstall:** no install/postinstall scripts, zero dependencies. Writes no files by default (a log is written only if you set `DSH_TASK_MASCOT_DEBUG_LOG`). Uninstall leaves no leftover files. A 2026-11-27 community scan of published 2.2.0 with [whyissodifficult/dsh-plugin-audit](https://github.com/whyissodifficult/dsh-plugin-audit) v0.1.2: 0 high-risk findings, zero dependencies, no install scripts; the flagged network calls are only same-origin requests to the plugin's own `/asset` and `/packs` routes (no external domains).
 
