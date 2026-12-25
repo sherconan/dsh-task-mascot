@@ -63,7 +63,7 @@ dsh plugin --profile web add github:sherconan/dsh-task-mascot   # 或 npm 包：
 ![收尾：还剩一项没做 + 失败推断 + 花费](docs/screenshot-plan-wrapup.png)
 ![清单全勾](docs/screenshot-plan-allclear.png)
 
-- **大肥鱼图鉴（2.1.0 / 3.0.0）**：41 格收集卡（3.0.0 新增操作电脑、主动提问、交付成果、写文档、跑代码、加载技能、发消息、插件环境，且「清单全勾」「模型拒答」改用独立动画）。Agent 第一次触发某种动作时点亮一格，右上角弹出一张不挡对话的「新解锁」小提示。设置页「打开图鉴」或右键悬浮角色查看；进度只存在本地 localStorage。
+- **大肥鱼图鉴（2.1.0 / 3.0.0）**：41 格收集卡（3.0.0 新增操作电脑、主动提问、交付成果、写文档、跑代码、加载技能、发消息、插件环境，且「清单全勾」「模型拒答」改用独立动画）。Agent 第一次触发某种动作时点亮一格，对话区顶部弹出一张「新解锁」小提示，避开右侧 Environment 卡片、中间对话和右下角悬浮角色。设置页「打开图鉴」或右键悬浮角色查看；进度只存在本地 localStorage。
 - **动作试演（2.3.0 / 3.0.0）**：设置页可点「动作试演」走一遍典型步骤，也可「预览单个动作」播放当前角色包的任意一段动画。可随时停止；不调用模型、不联网，也不写入图鉴进度。
 - **Program Mode（3.0.0）**：DSH 用 `run_code` 跑程序时，插件跟随 `tool/ptc-dispatch-start`，内层再调操作电脑、读文件、跑命令时大肥鱼切到对应动作，而不是一直停在「跑代码」。
 
@@ -203,6 +203,7 @@ E2E 脚本在 `test/e2e/`（Playwright），截图输出到 `qa/`（已 gitignor
 - **2.2.0:** shows the agent's own `todo_write` checklist and checks items off live; at the end of a turn it lists what is left and which steps failed (inferred from failed tool calls, since todo_write has no failed status). Estimates each turn's cost from per-call token usage at DeepSeek list prices with peak/off-peak hours (always marked as approximate; tokens only for non-DeepSeek models). Computed in your browser, no network, no API key.
 - **2.3.0:** maps Computer Use (`cua` / `cua_run_code`) with the step text 「正在操作电脑」; Settings has a local 「动作试演」 preview that can be stopped and does not unlock dex cards; overlay controls opt out of the macOS Desktop title-bar drag region.
 - **3.0.0:** 大肥鱼 ships 47 smooth 30fps animations, including 10 new actions and dex cards (`cua`, `ask`, `present`, `document`, `runcode`, `skill`, `message`, `allclear`, `refused`, `plugin`). Program Mode follows `tool/ptc-dispatch-start` so inner tools inside `run_code` switch the mascot off the runcode clip. Packs without the new clips (Claude娘) fall back to an existing state.
+- **3.0.1:** unlock toast sits at the top of the chat, left of the Environment card; step summaries hide raw JSON / skill markup / todo receipts; Settings preview labels the six A/B variants in Chinese.
 - Runs fully locally; makes no external network calls.
 - **Safety and uninstall:** no install/postinstall scripts, zero dependencies. Writes no files by default (a log is written only if you set `DSH_TASK_MASCOT_DEBUG_LOG`). Uninstall leaves no leftover files. A 2026-11-27 community scan of published 2.2.0 with [whyissodifficult/dsh-plugin-audit](https://github.com/whyissodifficult/dsh-plugin-audit) v0.1.2: 0 high-risk findings, zero dependencies, no install scripts; the flagged network calls are only same-origin requests to the plugin's own `/asset` and `/packs` routes (no external domains).
 
