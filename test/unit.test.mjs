@@ -863,3 +863,61 @@ test('3.0.0: settings preview can resolve every dafeiyu animation', () => {
   assert.match(src, /data-preview-pick/);
   assert.match(src, /预览单个动作/);
 });
+
+test('3.0.1: resultBrief hides raw JSON, skill markup, and todo receipts', () => {
+  assert.equal(I.resultBrief({ content: 'Found 4 matches' }), 'Found 4 matches');
+  assert.equal(I.resultBrief({ content: 'Error: no such file' }), 'no such file');
+  assert.equal(I.resultBrief({ content: '[sandbox: file access denied under read-only]' }), '[sandbox: file access denied under read-only]');
+  assert.equal(I.resultBrief({ content: '{"entries":[{"entryId":"include","moduleName":"cordis:include","enabled":true}]}' }), '');
+  assert.equal(I.resultBrief({ content: '{"entries":[{"entryId":"include","moduleName":"cordis:include","enabl' }), '');
+  assert.equal(I.resultBrief({ content: '{\n  "entries": [\n    {"entryId":"include"}\n  ]\n}' }), '');
+  assert.equal(I.resultBrief({ content: '[{"entryId":"include"}]' }), '');
+  assert.equal(I.resultBrief({ content: '{"error":"plugin list_plugins failed"}' }), 'plugin list_plugins failed');
+  assert.equal(I.resultBrief({ content: '<skill_content name="dsh-doc">' }), '');
+  assert.equal(I.resultBrief({ content: '<skill_content name="dsh-doc">\n# DSH docs\nbody' }), '# DSH docs');
+  assert.equal(I.resultBrief({ content: 'Updated todo list: 0 pending, 1 in progress, 1 completed' }), '');
+  const ck = fakeClock(); const tr = I.createTracker({ dwellMs: 0, now: ck.now, schedule: ck.schedule });
+  tr.feed(E('turn/start', { turn: 1 }, 1), true, ck.now());
+  tr.feed(E('tool/call', { callId: 'p1', name: 'plugin_manager', arguments: '{"action":"list_plugins"}' }, 2), true, ck.now());
+  tr.feed(E('tool/result', { message: { toolCallId: 'p1', isError: false, content: '{"entries":[{"entryId":"include","moduleName":"cordis:include"}]}' } }, 3), true, ck.now());
+  assert.equal(tr.view().steps[0].text, '正在管理插件 · list_plugins');
+  assert.equal(tr.view().steps[0].result, '完成');
+  tr.feed(E('tool/call', { callId: 's1', name: 'skill', arguments: '{"name":"dsh-doc"}' }, 4), true, ck.now());
+  tr.feed(E('tool/result', { message: { toolCallId: 's1', isError: false, content: '<skill_content name="dsh-doc">' } }, 5), true, ck.now());
+  assert.equal(tr.view().steps[1].result, '完成');
+  tr.feed(E('tool/call', { callId: 't1', name: 'todo_write', arguments: '{"todos":[{"content":"a","status":"pending"}]}' }, 6), true, ck.now());
+  tr.feed(E('tool/result', { message: { toolCallId: 't1', isError: false, content: 'Updated todo list: 0 pending, 1 in progress, 0 completed' } }, 7), true, ck.now());
+  assert.equal(tr.view().steps[2].result, '完成');
+});
+
+test('3.0.1: A/B preview states have Chinese labels', () => {
+  const labels = {
+    coding_b: '写代码（变体 B）', reading_b: '读文件（变体 B）', cmd_b: '跑命令（变体 B）',
+    search_b: '搜索（变体 B）', thinking_b: '思考中（变体 B）', editing_b: '改代码（变体 B）',
+  };
+  const fish = JSON.parse(readFileSync(new URL('../assets/packs/dafeiyu/manifest.json', import.meta.url), 'utf8'));
+  for (const [id, zh] of Object.entries(labels)) {
+    assert.ok(fish.states[id], id);
+    assert.equal(I.STATE_ZH[id], zh, id);
+    assert.equal((I.STATE_ZH[id] || id) + ' · ' + id, zh + ' · ' + id);
+  }
+  const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(src, /\(STATE_ZH\[st\] \|\| st\) \+ ' · ' \+ st/);
+});
+
+test('3.0.1: unlock toast sits left of the Environment card, not on the top-right corner', () => {
+  const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(src, /\.mdx-toast\{position:fixed;top:64px;right:392px/);
+  assert.doesNotMatch(src, /\.mdx-toast\{position:fixed;top:64px;right:24px/);
+  assert.match(src, /data-session-panel/);
+  const toastW = 320;
+  const open = I.dexToastPos({ vw: 1400, toastW, panel: { left: 1032, top: 12, width: 360, height: 420 } });
+  assert.equal(open.top, 64);
+  assert.ok(open.left + toastW <= 1032 - 12, 'toast stays left of Environment: ' + JSON.stringify(open));
+  assert.ok(open.left >= 12);
+  const closed = I.dexToastPos({ vw: 1400, toastW, panel: null });
+  assert.equal(closed.top, 64);
+  assert.ok(closed.left + toastW <= 1400 - 392, 'default inset clears a typical right card: ' + JSON.stringify(closed));
+  const narrow = I.dexToastPos({ vw: 500, toastW: 320, panel: { left: 212, top: 12, width: 280, height: 360 } });
+  assert.ok(narrow.left + Math.min(320, 500 - 24) <= 212 - 12 || narrow.top >= 12 + 360, 'narrow overlay: beside or below the card: ' + JSON.stringify(narrow));
+});
